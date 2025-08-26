@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据导入 - 校友查询系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        accent: '#FF7D00',
+                        neutral: '#6B7280',
+                        light: '#F3F4F6',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-custom {
+                transition: all 0.3s ease;
+            }
+            .card-hover {
+                transition: transform 0.2s, box-shadow 0.2s;
+            }
+            .card-hover:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- 页面容器 -->
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- 头部 -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center p-3 bg-primary/10 rounded-full mb-4">
+                <i class="fa fa-database text-3xl text-primary"></i>
+            </div>
+            <h1 class="text-[clamp(1.8rem,5vw,2.5rem)] font-bold text-gray-800 mb-2">数据导入</h1>
+            <p class="text-neutral max-w-2xl mx-auto">校友查询系统 - 将校友数据导入系统</p>
+            <div class="mt-4">
+                <a href="校友查询系统.html" class="text-primary hover:text-primary/80 font-medium">
+                    <i class="fa fa-arrow-left mr-1"></i> 返回查询系统
+                </a>
+            </div>
+        </header>
+        
+        <!-- 主内容区 -->
+        <main>
+            <!-- 数据导入区域 -->
+            <div class="bg-white rounded-xl shadow-md p-6 max-w-2xl mx-auto">
+                <h2 class="text-lg font-bold mb-4 flex items-center">
+                    <i class="fa fa-database text-primary mr-2"></i> 数据导入
+                </h2>
+                
+                <div id="fileDropArea" class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary hover:bg-primary/5 transition-custom cursor-pointer mb-4">
+                    <input type="file" id="fileInput" class="hidden" accept=".xlsx,.xls">
+                    <i class="fa fa-file-excel-o text-4xl text-gray-400 mb-3"></i>
+                    <p class="mb-2">拖拽Excel文件到此处，或 <span class="text-primary font-medium">点击上传</span></p>
+                    <p class="text-xs text-neutral">支持 .xlsx 和 .xls 格式</p>
+                </div>
+                
+                <div class="flex flex-wrap gap-3 justify-center">
+                <button id="downloadTemplate" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-custom flex items-center text-sm">
+                    <i class="fa fa-download mr-2"></i> 下载模板
+                </button>
+                
+                <button id="clearDataBtn" class="px-4 py-2 bg-white border border-red-500 text-red-500 rounded-lg hover:bg-red-50 transition-custom flex items-center text-sm">
+                    <i class="fa fa-trash mr-2"></i> 清空数据
+                </button>
+                
+                <button id="managePasswordBtn" class="px-4 py-2 bg-white border border-blue-500 text-blue-500 rounded-lg hover:bg-blue-50 transition-custom flex items-center text-sm">
+                    <i class="fa fa-lock mr-2"></i> 管理密码
+                </button>
+                
+                <button id="registerBtn" class="px-4 py-2 bg-white border border-green-500 text-green-500 rounded-lg hover:bg-green-50 transition-custom flex items-center text-sm">
+                    <i class="fa fa-user-plus mr-2"></i> 校友注册
+                </button>
+                
+                <button id="exportDataBtn" class="px-4 py-2 bg-white border border-purple-500 text-purple-500 rounded-lg hover:bg-purple-50 transition-custom flex items-center text-sm">
+                    <i class="fa fa-download mr-2"></i> 导出数据
+                </button>
+            </div>
+                
+                <!-- 密码设置/验证模态框 -->
+                <div id="passwordModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+                    <div class="bg-white rounded-xl shadow-lg w-full max-w-md mx-4">
+                        <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="text-lg font-bold" id="passwordModalTitle">设置管理密码</h3>
+                        <button id="closePasswordModal" class="text-gray-400 hover:text-gray-500">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="p-5">
+                        <div class="mb-4">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">管理密码</label>
+                            <input type="password" id="adminPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入管理密码">
+                        </div>
+                        
+                        <div class="mb-4" id="confirmPasswordContainer">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">确认密码</label>
+                            <input type="password" id="confirmPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请再次输入管理密码">
+                        </div>
+                        
+                        <div class="text-red-500 text-sm mb-4 hidden" id="passwordError"></div>
+                    </div>
+                    
+                    <div class="p-5 border-t border-gray-100 flex justify-end gap-3">
+                        <button id="cancelPasswordBtn" class="px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100 transition-custom">取消</button>
+                        <button id="confirmPasswordBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">确认</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 校友注册模态框 -->
+            <div id="registerModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+                <div class="bg-white rounded-xl shadow-lg w-full max-w-md mx-4">
+                    <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                        <h3 class="text-lg font-bold">校友注册</h3>
+                        <button id="closeRegisterModal" class="text-gray-400 hover:text-gray-500">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="p-5 max-h-[70vh] overflow-y-auto">
+                        <div class="space-y-4">
+                            <!-- 姓名 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">姓名 <span class="text-red-500">*</span></label>
+                                <input type="text" id="registerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入姓名">
+                            </div>
+                            
+                            <!-- 学号/工号 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">学号/工号 <span class="text-red-500">*</span></label>
+                                <input type="text" id="registerStudentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入学号或工号">
+                            </div>
+                            
+                            <!-- 学校 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">学校</label>
+                                <input type="text" id="registerSchool" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入学校名称">
+                            </div>
+                            
+                            <!-- 专业 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">专业(多个专业用逗号分隔)</label>
+                                <input type="text" id="registerMajor" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入专业，多个专业用逗号分隔">
+                            </div>
+                            
+                            <!-- 毕业年份 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">毕业年份</label>
+                                <input type="number" id="registerGraduationYear" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入毕业年份">
+                            </div>
+                            
+                            <!-- 班级 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">班级</label>
+                                <input type="text" id="registerClass" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入班级">
+                            </div>
+                            
+                            <!-- 电子邮箱 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">电子邮箱</label>
+                                <input type="email" id="registerEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入电子邮箱">
+                            </div>
+                            
+                            <!-- 联系电话 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+                                <input type="tel" id="registerPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入联系电话">
+                            </div>
+                            
+                            <!-- 现居地 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">现居地</label>
+                                <input type="text" id="registerLocation" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入现居地">
+                            </div>
+                            
+                            <!-- 行业 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">行业</label>
+                                <input type="text" id="registerIndustry" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入所在行业">
+                            </div>
+                            
+                            <!-- 公司 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">公司</label>
+                                <input type="text" id="registerCompany" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入公司名称">
+                            </div>
+                            
+                            <!-- 职位 -->
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">职位</label>
+                                <input type="text" id="registerPosition" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="请输入职位">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="p-5 border-t border-gray-100 flex justify-end gap-3">
+                        <button id="cancelRegisterBtn" class="px-4 py-2 text-gray-700 rounded-lg hover:bg-gray-100 transition-custom">取消</button>
+                        <button id="submitRegisterBtn" class="px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">提交</button>
+                    </div>
+                </div>
+            </div>
+                
+                <!-- 已选择文件预览 -->
+                <div id="filePreview" class="mt-4 hidden">
+                    <div class="flex items-center justify-between p-3 bg-light rounded-lg">
+                        <div class="flex items-center">
+                            <i class="fa fa-file-excel-o text-green-500 mr-3"></i>
+                            <div>
+                                <p id="fileName" class="font-medium truncate max-w-xs"></p>
+                                <p id="fileSize" class="text-sm text-neutral"></p>
+                            </div>
+                        </div>
+                        <button id="removeFile" class="text-gray-400 hover:text-red-500 transition-custom">
+                            <i class="fa fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <button id="importDataBtn" class="w-full mt-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">
+                        导入数据
+                    </button>
+                </div>
+                
+                <!-- 导入进度 -->
+                <div id="importProgress" class="mt-4 hidden">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-sm">正在导入...</span>
+                        <span class="text-sm font-medium" id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-gray-200 rounded-full h-2">
+                        <div id="progressBar" class="bg-primary h-2 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                    <p class="text-xs text-neutral mt-2" id="importStatus">准备导入数据...</p>
+                </div>
+                
+                <!-- 数据统计 -->
+                <div id="dataStats" class="mt-6 pt-4 border-t border-gray-100 hidden">
+                    <p class="text-sm font-medium mb-2">当前数据统计：</p>
+                    <div class="grid grid-cols-2 gap-2 text-sm">
+                        <div class="bg-light p-2 rounded">
+                            <span class="text-neutral">总校友数：</span>
+                            <span class="font-medium" id="totalCount">0</span>
+                        </div>
+                        <div class="bg-light p-2 rounded">
+                            <span class="text-neutral">覆盖年份：</span>
+                            <span class="font-medium" id="yearRange">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- 通知提示 -->
+        <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center z-50 max-w-xs">
+            <i class="mr-2" id="toastIcon"></i>
+            <span id="toastMessage"></span>
+        </div>
+        
+        <!-- 页脚 -->
+        <footer class="mt-12 text-center text-sm text-neutral">
+            <p>© 2025 校友查询系统 |&nbsp;</p>
+        </footer>
+    </div>
+
+    <script>
+        // 全局变量
+        let alumniData = []; // 存储校友数据
+        let selectedFile = null; // 当前选中的文件
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 从本地存储加载数据
+            loadDataFromStorage();
+            
+            // 初始化事件监听
+            initEventListeners();
+
+            // 调试信息 - 检查是否成功加载数据
+            console.log('页面加载完成，当前校友数据量:', alumniData.length);
+        });
+        
+        // 初始化事件监听
+        function initEventListeners() {
+            // 文件上传区域事件
+            const fileDropArea = document.getElementById('fileDropArea');
+            const fileInput = document.getElementById('fileInput');
+            
+            // 拖拽事件
+            fileDropArea.addEventListener('dragover', function(e) {
+                e.preventDefault();
+                fileDropArea.classList.add('border-primary', 'bg-primary/5');
+            });
+            
+            fileDropArea.addEventListener('dragleave', function() {
+                fileDropArea.classList.remove('border-primary', 'bg-primary/5');
+            });
+            
+            fileDropArea.addEventListener('drop', function(e) {
+                e.preventDefault();
+                fileDropArea.classList.remove('border-primary', 'bg-primary/5');
+                
+                if (e.dataTransfer.files.length) {
+                    handleFileSelection(e.dataTransfer.files[0]);
+                }
+            });
+            
+            // 点击上传区域触发文件选择
+            fileDropArea.addEventListener('click', function() {
+                fileInput.click();
+            });
+            
+            // 文件选择变化事件
+            fileInput.addEventListener('change', function() {
+                if (this.files.length) {
+                    handleFileSelection(this.files[0]);
+                }
+            });
+            
+            // 移除文件
+            document.getElementById('removeFile').addEventListener('click', function() {
+                resetFileSelection();
+            });
+            
+            // 下载模板按钮
+            document.getElementById('downloadTemplate').addEventListener('click', downloadExcelTemplate);
+            
+            // 导入数据按钮 - 添加密码验证
+            document.getElementById('importDataBtn').addEventListener('click', function() {
+                verifyAdminPassword('import', importExcelData);
+            });
+            
+            // 清空数据按钮 - 添加密码验证
+            document.getElementById('clearDataBtn').addEventListener('click', function() {
+                verifyAdminPassword('clear', clearAllData);
+            });
+            
+            // 管理密码按钮
+            document.getElementById('managePasswordBtn').addEventListener('click', showPasswordModal);
+            
+            // 校友注册按钮
+            document.getElementById('registerBtn').addEventListener('click', showRegisterModal);
+            
+            // 导出数据按钮
+            document.getElementById('exportDataBtn').addEventListener('click', exportAlumniData);
+            
+            // 密码模态框事件
+            document.getElementById('closePasswordModal').addEventListener('click', closePasswordModal);
+            document.getElementById('cancelPasswordBtn').addEventListener('click', closePasswordModal);
+            document.getElementById('confirmPasswordBtn').addEventListener('click', handlePasswordAction);
+            
+            // 校友注册模态框事件
+            document.getElementById('closeRegisterModal').addEventListener('click', closeRegisterModal);
+            document.getElementById('cancelRegisterBtn').addEventListener('click', closeRegisterModal);
+            document.getElementById('submitRegisterBtn').addEventListener('click', submitRegistration);
+            
+            // 点击模态框外部关闭
+            document.getElementById('registerModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeRegisterModal();
+                }
+            });
+        }
+        
+        // 处理文件选择
+        function handleFileSelection(file) {
+            // 验证文件类型
+            const fileExt = file.name.split('.').pop().toLowerCase();
+            if (fileExt !== 'xlsx' && fileExt !== 'xls') {
+                showToast('请上传Excel格式的文件（.xlsx 或 .xls）', 'error');
+                return;
+            }
+            
+            // 验证文件大小 (20MB)
+            if (file.size > 20 * 1024 * 1024) {
+                showToast('文件大小不能超过 20MB', 'error');
+                return;
+            }
+            
+            // 保存选中的文件
+            selectedFile = file;
+            
+            // 显示文件预览
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            document.getElementById('filePreview').classList.remove('hidden');
+        }
+        
+        // 重置文件选择
+        function resetFileSelection() {
+            selectedFile = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('filePreview').classList.add('hidden');
+        }
+        
+        // 下载Excel模板
+        function downloadExcelTemplate() {
+            // 创建工作簿和工作表
+            const wb = XLSX.utils.book_new();
+            
+            // 定义模板数据
+            const templateData = [
+                ['姓名', '学号/工号', '学校', '专业(多个专业用逗号分隔)', '毕业年份', '班级', '电子邮箱', '联系电话', '现居地', '行业', '公司', '职位'],
+                ['张三', '201001001', '北京大学', '计算机科学与技术,软件工程', '2014', '计算机1班', 'zhangsan@example.com', '13800138000', '北京市', '互联网', '科技有限公司', '软件工程师'],
+                ['李四', '201102002', '北京大学', '电子信息工程', '2015', '电子1班', 'lisi@example.com', '13900139000', '上海市', '金融', '金融服务公司', '分析师']
+            ];
+            
+            // 创建工作表
+            const ws = XLSX.utils.aoa_to_sheet(templateData);
+            
+            // 设置列宽
+            const wscols = [
+                {wch: 10},  // 姓名
+                {wch: 15},  // 学号/工号
+                {wch: 15},  // 学校
+                {wch: 30},  // 专业(多个专业用逗号分隔)
+                {wch: 10},  // 毕业年份
+                {wch: 15},  // 班级
+                {wch: 25},  // 电子邮箱
+                {wch: 15},  // 联系电话
+                {wch: 15},  // 现居地
+                {wch: 15},  // 行业
+                {wch: 20},  // 公司
+                {wch: 20}   // 职位
+            ];
+            ws['!cols'] = wscols;
+            
+            // 将工作表添加到工作簿
+            XLSX.utils.book_append_sheet(wb, ws, '校友数据');
+            
+            // 生成文件并下载
+            XLSX.writeFile(wb, '校友数据导入模板.xlsx');
+            
+            showToast('模板下载成功', 'success');
+        }
+        
+        // 导入Excel数据
+        function importExcelData() {
+            if (!selectedFile) return;
+            
+            // 显示导入进度
+            document.getElementById('filePreview').classList.add('hidden');
+            document.getElementById('importProgress').classList.remove('hidden');
+            document.getElementById('progressBar').style.width = '0%';
+            document.getElementById('progressPercent').textContent = '0%';
+            document.getElementById('importStatus').textContent = '正在解析文件...';
+            
+            // 读取Excel文件
+            const reader = new FileReader();
+            
+            reader.onload = function(e) {
+                try {
+                    // 解析Excel文件
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    // 转换为JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: false });
+                    
+                    // 验证并处理数据
+                    processExcelData(jsonData);
+                } catch (error) {
+                    console.error('文件解析错误:', error);
+                    showToast('文件解析失败，请检查文件格式是否正确', 'error');
+                    resetImportUI();
+                }
+            };
+            
+            reader.onerror = function() {
+                showToast('文件读取失败，请重试', 'error');
+                resetImportUI();
+            };
+            
+            reader.readAsArrayBuffer(selectedFile);
+        }
+        
+        // 处理Excel数据 - 修复数据处理逻辑
+        function processExcelData(jsonData) {
+            // 定义字段映射
+            const fields = [
+                'name', 'studentId', 'school', 'major', 'graduationYear', 'class',
+                'email', 'phone', 'location', 'industry', 'company', 'position'
+            ];
+            
+            // 验证表头
+            const headers = jsonData[0];
+            const expectedHeaders = [
+                '姓名', '学号/工号', '学校', '专业(多个专业用逗号分隔)', '毕业年份', '班级',
+                '电子邮箱', '联系电话', '现居地', '行业', '公司', '职位'
+            ];
+            
+            // 增强表头验证
+            let headerValid = true;
+            let headerErrors = [];
+            
+            for (let i = 0; i < expectedHeaders.length; i++) {
+                if (!headers[i] || !headers[i].includes(expectedHeaders[i])) {
+                    headerValid = false;
+                    headerErrors.push(`第${i+1}列应为"${expectedHeaders[i]}"`);
+                }
+            }
+            
+            if (!headerValid) {
+                showToast(`Excel文件格式不正确: ${headerErrors.join('; ')}`, 'error');
+                resetImportUI();
+                return;
+            }
+            
+            // 处理数据行
+            const newData = [];
+            const totalRows = jsonData.length - 1; // 减去表头行
+            
+            // 模拟进度更新
+            let processedRows = 0;
+            const progressInterval = setInterval(() => {
+                const progress = Math.floor((processedRows / totalRows) * 100);
+                document.getElementById('progressBar').style.width = `${progress}%`;
+                document.getElementById('progressPercent').textContent = `${progress}%`;
+                document.getElementById('importStatus').textContent = `正在处理 ${processedRows}/${totalRows} 条数据`;
+                
+                if (processedRows >= totalRows) {
+                    clearInterval(progressInterval);
+                }
+            }, 100);
+            
+            // 处理每一行数据
+            for (let i = 1; i < jsonData.length; i++) {
+                const row = jsonData[i];
+                const alumni = {};
+                
+                // 映射字段
+                fields.forEach((field, index) => {
+                    let value = row[index] !== undefined ? String(row[index]).trim() : '';
+                    
+                    // 特殊处理年份
+                    if (field === 'graduationYear' && value) {
+                        value = parseInt(value);
+                    }
+                    
+                    // 特殊处理专业字段，支持多个专业
+                    if (field === 'major' && value) {
+                        // 如果包含逗号，分割为数组，否则保持原值
+                        value = value.includes(',') ? value.split(',').map(m => m.trim()) : value;
+                    }
+                    
+                    alumni[field] = value;
+                });
+                
+                // 验证必要字段
+                if (alumni.name && alumni.studentId) {
+                    // 添加额外信息
+                    alumni.id = Date.now() + i; // 生成唯一ID
+                    alumni.updateTime = new Date().toLocaleDateString();
+                    
+                    newData.push(alumni);
+                }
+                
+                processedRows++;
+            }
+            
+            // 等待进度条完成
+            setTimeout(() => {
+                // 合并数据（去重）
+                const existingIds = new Set(alumniData.map(item => item.studentId));
+                const uniqueNewData = newData.filter(item => item.studentId && !existingIds.has(item.studentId));
+                
+                // 添加新数据
+                alumniData = [...alumniData, ...uniqueNewData];
+                
+                // 保存到本地存储
+                saveDataToStorage();
+                
+                // 更新统计信息
+                updateDataStatistics();
+                
+                // 重置UI
+                resetImportUI();
+                resetFileSelection();
+                
+                // 显示成功消息
+                showToast(`数据导入成功，新增 ${uniqueNewData.length} 条校友信息`, 'success');
+                
+                // 调试信息
+                console.log('数据导入完成，总数据量:', alumniData.length);
+            }, 500);
+        }
+        
+        // 重置导入UI
+        function resetImportUI() {
+            document.getElementById('importProgress').classList.add('hidden');
+            document.getElementById('progressBar').style.width = '0%';
+        }
+        
+        // 从本地存储加载数据
+        function loadDataFromStorage() {
+            try {
+                const savedData = localStorage.getItem('alumniData');
+                if (savedData) {
+                    alumniData = JSON.parse(savedData);
+                    updateDataStatistics();
+                }
+            } catch (error) {
+                console.error('加载本地数据失败:', error);
+                alumniData = [];
+                showToast('加载本地数据失败，已重置数据', 'error');
+            }
+        }
+        
+        // 保存数据到本地存储
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem('alumniData', JSON.stringify(alumniData));
+            } catch (error) {
+                console.error('保存数据到本地存储失败:', error);
+                showToast('数据保存失败，可能是存储空间不足', 'error');
+            }
+        }
+        
+        // 清空所有数据
+        function clearAllData() {
+            if (alumniData.length === 0) {
+                showToast('当前没有数据可清空', 'info');
+                return;
+            }
+            
+            if (confirm('确定要清空所有校友数据吗？此操作不可恢复。')) {
+                alumniData = [];
+                
+                // 清除本地存储
+                localStorage.removeItem('alumniData');
+                
+                // 更新统计信息
+                updateDataStatistics();
+                
+                showToast('所有校友数据已清空', 'info');
+            }
+        }
+        
+        // 更新数据统计信息
+        function updateDataStatistics() {
+            if (alumniData.length === 0) {
+                document.getElementById('dataStats').classList.add('hidden');
+                return;
+            }
+            
+            document.getElementById('dataStats').classList.remove('hidden');
+            document.getElementById('totalCount').textContent = alumniData.length;
+            
+            // 计算年份范围
+            const years = alumniData.map(a => a.graduationYear).filter(y => y);
+            if (years.length > 0) {
+                const minYear = Math.min(...years);
+                const maxYear = Math.max(...years);
+                document.getElementById('yearRange').textContent = `${minYear} - ${maxYear}`;
+            } else {
+                document.getElementById('yearRange').textContent = '未知';
+            }
+        }
+        
+        // 显示提示消息
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            // 设置消息内容
+            toastMessage.textContent = message;
+            
+            // 设置消息类型样式
+            toast.className = 'fixed bottom-6 right-6 px-5 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center z-50 max-w-xs';
+            
+            if (type === 'success') {
+                toast.classList.add('bg-green-500', 'text-white');
+                toastIcon.className = 'fa fa-check-circle mr-2';
+            } else if (type === 'error') {
+                toast.classList.add('bg-red-500', 'text-white');
+                toastIcon.className = 'fa fa-exclamation-circle mr-2';
+            } else {
+                toast.classList.add('bg-primary', 'text-white');
+                toastIcon.className = 'fa fa-info-circle mr-2';
+            }
+            
+            // 显示消息
+            setTimeout(() => {
+                toast.classList.remove('translate-y-20', 'opacity-0');
+            }, 10);
+            
+            // 3秒后隐藏消息
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // 显示密码模态框
+        function showPasswordModal() {
+            const passwordModal = document.getElementById('passwordModal');
+            const passwordInput = document.getElementById('adminPassword');
+            const confirmPasswordContainer = document.getElementById('confirmPasswordContainer');
+            const confirmPasswordInput = document.getElementById('confirmPassword');
+            const passwordError = document.getElementById('passwordError');
+            const modalTitle = document.getElementById('passwordModalTitle');
+            
+            // 清空输入框和错误信息
+            passwordInput.value = '';
+            confirmPasswordInput.value = '';
+            passwordError.classList.add('hidden');
+            passwordError.textContent = '';
+            
+            // 检查是否已设置密码
+            const adminPassword = localStorage.getItem('adminPassword');
+            
+            if (adminPassword) {
+                // 已设置密码，显示验证界面
+                modalTitle.textContent = '验证管理密码';
+                confirmPasswordContainer.classList.add('hidden');
+            } else {
+                // 未设置密码，显示设置界面
+                modalTitle.textContent = '设置管理密码';
+                confirmPasswordContainer.classList.remove('hidden');
+            }
+            
+            // 显示模态框
+            passwordModal.classList.remove('hidden');
+        }
+        
+        // 显示校友注册模态框
+        function showRegisterModal() {
+            // 清空表单
+            document.getElementById('registerName').value = '';
+            document.getElementById('registerStudentId').value = '';
+            document.getElementById('registerSchool').value = '';
+            document.getElementById('registerMajor').value = '';
+            document.getElementById('registerGraduationYear').value = '';
+            document.getElementById('registerClass').value = '';
+            document.getElementById('registerEmail').value = '';
+            document.getElementById('registerPhone').value = '';
+            document.getElementById('registerLocation').value = '';
+            document.getElementById('registerIndustry').value = '';
+            document.getElementById('registerCompany').value = '';
+            document.getElementById('registerPosition').value = '';
+            
+            // 显示模态框
+            document.getElementById('registerModal').classList.remove('hidden');
+        }
+        
+        // 关闭校友注册模态框
+        function closeRegisterModal() {
+            document.getElementById('registerModal').classList.add('hidden');
+        }
+        
+        // 提交校友注册表单
+        function submitRegistration() {
+            // 获取表单数据
+            const name = document.getElementById('registerName').value.trim();
+            const studentId = document.getElementById('registerStudentId').value.trim();
+            const school = document.getElementById('registerSchool').value.trim();
+            const major = document.getElementById('registerMajor').value.trim();
+            const graduationYear = document.getElementById('registerGraduationYear').value.trim();
+            const className = document.getElementById('registerClass').value.trim();
+            const email = document.getElementById('registerEmail').value.trim();
+            const phone = document.getElementById('registerPhone').value.trim();
+            const location = document.getElementById('registerLocation').value.trim();
+            const industry = document.getElementById('registerIndustry').value.trim();
+            const company = document.getElementById('registerCompany').value.trim();
+            const position = document.getElementById('registerPosition').value.trim();
+            
+            // 验证必填字段
+            if (!name || !studentId) {
+                showToast('请填写姓名和学号/工号', 'error');
+                return;
+            }
+            
+            // 验证学号/工号唯一性
+            if (alumniData.some(alumni => alumni.studentId === studentId)) {
+                showToast('该学号/工号已存在', 'error');
+                return;
+            }
+            
+            // 处理专业字段，支持多个专业
+            let processedMajor = major;
+            if (major && major.includes(',')) {
+                processedMajor = major.split(',').map(m => m.trim());
+            }
+            
+            // 创建校友对象
+            const newAlumni = {
+                id: Date.now(), // 生成唯一ID
+                name: name,
+                studentId: studentId,
+                school: school,
+                major: processedMajor,
+                graduationYear: graduationYear ? parseInt(graduationYear) : '',
+                class: className,
+                email: email,
+                phone: phone,
+                location: location,
+                industry: industry,
+                company: company,
+                position: position,
+                updateTime: new Date().toLocaleDateString()
+            };
+            
+            // 添加到数据数组
+            alumniData.push(newAlumni);
+            
+            // 保存数据到本地存储
+            saveDataToStorage();
+            
+            // 更新统计信息
+            updateDataStatistics();
+            
+            // 关闭模态框
+            closeRegisterModal();
+            
+            // 显示成功消息
+            showToast('校友注册成功', 'success');
+        }
+        
+        // 关闭密码模态框
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+        }
+        
+        // 处理密码操作
+        function handlePasswordAction() {
+            const passwordInput = document.getElementById('adminPassword');
+            const confirmPasswordInput = document.getElementById('confirmPassword');
+            const confirmPasswordContainer = document.getElementById('confirmPasswordContainer');
+            const passwordError = document.getElementById('passwordError');
+            const password = passwordInput.value;
+            
+            // 清空错误信息
+            passwordError.classList.add('hidden');
+            passwordError.textContent = '';
+            
+            // 检查是否已设置密码
+            const adminPassword = localStorage.getItem('adminPassword');
+            
+            if (adminPassword) {
+                // 已设置密码，验证输入
+                if (!password) {
+                    passwordError.textContent = '请输入管理密码';
+                    passwordError.classList.remove('hidden');
+                    return;
+                }
+                
+                // 验证密码
+                if (password !== adminPassword) {
+                    passwordError.textContent = '密码错误';
+                    passwordError.classList.remove('hidden');
+                    return;
+                }
+                
+                // 密码正确，关闭模态框
+                closePasswordModal();
+                showToast('密码验证成功', 'success');
+            } else {
+                // 未设置密码，设置新密码
+                const confirmPassword = confirmPasswordInput.value;
+                
+                // 验证输入
+                if (!password) {
+                    passwordError.textContent = '请输入管理密码';
+                    passwordError.classList.remove('hidden');
+                    return;
+                }
+                
+                if (password.length < 4) {
+                    passwordError.textContent = '密码长度至少4位';
+                    passwordError.classList.remove('hidden');
+                    return;
+                }
+                
+                if (password !== confirmPassword) {
+                    passwordError.textContent = '两次输入的密码不一致';
+                    passwordError.classList.remove('hidden');
+                    return;
+                }
+                
+                // 保存密码
+                localStorage.setItem('adminPassword', password);
+                
+                // 关闭模态框
+                closePasswordModal();
+                showToast('管理密码设置成功', 'success');
+            }
+        }
+        
+        // 验证管理员密码
+        function verifyAdminPassword(action, callback) {
+            // 检查是否已设置密码
+            const adminPassword = localStorage.getItem('adminPassword');
+            
+            if (!adminPassword) {
+                // 未设置密码，先设置密码
+                showPasswordModal();
+                return;
+            }
+            
+            // 已设置密码，验证密码
+            const password = prompt('请输入管理密码：');
+            
+            if (password === null) {
+                // 用户取消输入
+                return;
+            }
+            
+            if (password !== adminPassword) {
+                showToast('密码错误', 'error');
+                return;
+            }
+            
+            // 密码正确，执行相应操作
+            if (action === 'import') {
+                // 导入数据
+                if (selectedFile) {
+                    callback();
+                } else {
+                    showToast('请先选择要导入的文件', 'error');
+                }
+            } else if (action === 'clear') {
+                // 清空数据
+                if (alumniData.length === 0) {
+                    showToast('当前没有数据可清空', 'info');
+                    return;
+                }
+                
+                if (confirm('确定要清空所有校友数据吗？此操作不可恢复。')) {
+                    alumniData = [];
+                    
+                    // 清除本地存储
+                    localStorage.removeItem('alumniData');
+                    
+                    // 更新统计信息
+                    updateDataStatistics();
+                    
+                    showToast('所有校友数据已清空', 'info');
+                }
+            }
+        }
+        
+        // 导出校友数据为Excel文件
+        function exportAlumniData() {
+            if (alumniData.length === 0) {
+                showToast('当前没有校友数据可导出', 'info');
+                return;
+            }
+            
+            // 创建工作簿和工作表
+            const wb = XLSX.utils.book_new();
+            
+            // 准备数据表头
+            const headers = [
+                '姓名', '学号/工号', '学校', '专业(多个专业用逗号分隔)', '毕业年份', '班级',
+                '电子邮箱', '联系电话', '现居地', '行业', '公司', '职位'
+            ];
+            
+            // 准备数据内容
+            const data = [headers];
+            
+            // 将alumniData转换为导出格式
+            alumniData.forEach(alumni => {
+                // 处理专业字段，如果是数组则用逗号连接
+                let major = alumni.major;
+                if (Array.isArray(major)) {
+                    major = major.join(', ');
+                }
+                
+                data.push([
+                    alumni.name || '',
+                    alumni.studentId || '',
+                    alumni.school || '',
+                    major || '',
+                    alumni.graduationYear || '',
+                    alumni.class || '',
+                    alumni.email || '',
+                    alumni.phone || '',
+                    alumni.location || '',
+                    alumni.industry || '',
+                    alumni.company || '',
+                    alumni.position || ''
+                ]);
+            });
+            
+            // 创建工作表
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            
+            // 设置列宽
+            const wscols = [
+                {wch: 10},  // 姓名
+                {wch: 15},  // 学号/工号
+                {wch: 15},  // 学校
+                {wch: 30},  // 专业(多个专业用逗号分隔)
+                {wch: 10},  // 毕业年份
+                {wch: 15},  // 班级
+                {wch: 25},  // 电子邮箱
+                {wch: 15},  // 联系电话
+                {wch: 15},  // 现居地
+                {wch: 15},  // 行业
+                {wch: 20},  // 公司
+                {wch: 20}   // 职位
+            ];
+            ws['!cols'] = wscols;
+            
+            // 将工作表添加到工作簿
+            XLSX.utils.book_append_sheet(wb, ws, '校友数据');
+            
+            // 生成文件并下载
+            XLSX.writeFile(wb, '校友数据导出.xlsx');
+            
+            showToast('数据导出成功', 'success');
+        }
+    </script>
+</body>
+</html>

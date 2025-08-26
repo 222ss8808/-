@@ -1,0 +1,815 @@
+<html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校友查询系统</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- 配置Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#4080FF',
+                        accent: '#FF7D00',
+                        neutral: '#6B7280',
+                        light: '#F3F4F6',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .transition-custom {
+                transition: all 0.3s ease;
+            }
+            .card-hover {
+                transition: transform 0.2s, box-shadow 0.2s;
+            }
+            .card-hover:hover {
+                transform: translateY(-3px);
+                box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- 页面容器 -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 头部 -->
+        <header class="text-center mb-10">
+            <div class="inline-flex items-center justify-center p-3 bg-primary/10 rounded-full mb-4">
+                <i class="fa fa-graduation-cap text-3xl text-primary"></i>
+            </div>
+            <h1 class="text-[clamp(1.8rem,5vw,2.5rem)] font-bold text-gray-800 mb-2">校友查询系统</h1>
+            <p class="text-neutral max-w-2xl mx-auto">请输入查询条件查找校友信息</p>
+        </header>
+        
+        <!-- 主内容区 -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- 左侧：查询条件 -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- 查询条件 -->
+                <div class="bg-white rounded-xl shadow-md p-6 sticky top-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-lg font-bold flex items-center">
+                            <i class="fa fa-search text-primary mr-2"></i> 查询条件
+                        </h2>
+                        <a href="数据导入.html" class="text-sm text-primary hover:text-primary/80">
+                            <i class="fa fa-database mr-1"></i> 数据导入
+                        </a>
+                    </div>
+                    
+                    <form id="searchForm" class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 mb-1">姓名</label>
+                            <input type="text" id="name" placeholder="输入姓名关键词" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+                        
+                        <div>
+                            <label for="major" class="block text-sm font-medium text-gray-700 mb-1">专业</label>
+                            <input type="text" id="major" placeholder="输入专业关键词" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+                        
+                        <div>
+                            <label for="gradYear" class="block text-sm font-medium text-gray-700 mb-1">毕业年份</label>
+                            <input type="number" id="gradYear" placeholder="如：2010" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+                        
+                        <div>
+                            <label for="company" class="block text-sm font-medium text-gray-700 mb-1">工作单位</label>
+                            <input type="text" id="company" placeholder="输入单位关键词" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+
+                        <!-- 所在地查询条件 -->
+                        <div>
+                            <label for="location" class="block text-sm font-medium text-gray-700 mb-1">所在地</label>
+                            <input type="text" id="location" placeholder="输入地区关键词" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+                        
+                        <div>
+                            <label for="class" class="block text-sm font-medium text-gray-700 mb-1">班级</label>
+                            <input type="text" id="class" placeholder="输入班级关键词" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                        </div>
+                        
+                        <div class="pt-2">
+                            <button type="submit" class="w-full bg-primary text-white py-2.5 rounded-lg hover:bg-primary/90 transition-custom flex items-center justify-center">
+                                <i class="fa fa-search mr-2"></i> 查找校友
+                            </button>
+                            
+                            <button type="reset" class="w-full mt-2 bg-white border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition-custom">
+                                重置条件
+                            </button>
+                            
+                            <button type="button" id="registerBtn" class="w-full mt-2 bg-secondary text-white py-2 rounded-lg hover:bg-secondary/90 transition-custom">
+                                <i class="fa fa-user-plus mr-2"></i> 校友注册
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- 右侧：查询结果 -->
+            <div class="lg:col-span-2">
+                <!-- 结果区域标题 -->
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-lg font-bold flex items-center">
+                        <i class="fa fa-list-alt text-primary mr-2"></i> 查询结果
+                    </h2>
+                    <p class="text-sm text-neutral" id="resultCount">请设置查询条件</p>
+                </div>
+                
+                <!-- 初始状态 -->
+                <div id="initialState" class="bg-white rounded-xl shadow-md p-10 text-center">
+                    <i class="fa fa-info-circle text-5xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">校友查询系统</h3>
+                    <p class="text-neutral max-w-md mx-auto">请设置查询条件进行查找</p>
+                </div>
+                
+                <!-- 无数据状态 -->
+                <div id="noDataState" class="bg-white rounded-xl shadow-md p-10 text-center hidden">
+                    <i class="fa fa-database text-5xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">暂无校友数据</h3>
+                    <p class="text-neutral max-w-md mx-auto mb-4">未找到匹配的校友数据</p>
+                </div>
+                
+                <!-- 加载状态 -->
+                <div id="loadingState" class="bg-white rounded-xl shadow-md p-10 text-center hidden">
+                    <div class="w-12 h-12 border-4 border-primary/30 border-t-primary rounded-full animate-spin mx-auto mb-4"></div>
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">正在查找校友</h3>
+                    <p class="text-neutral">请稍候，正在为您查找匹配的校友信息</p>
+                </div>
+                
+                <!-- 无结果状态 -->
+                <div id="noResultState" class="bg-white rounded-xl shadow-md p-10 text-center hidden">
+                    <i class="fa fa-search text-5xl text-gray-300 mb-4"></i>
+                    <h3 class="text-lg font-medium text-gray-800 mb-2">未找到匹配的校友</h3>
+                    <p class="text-neutral max-w-md mx-auto mb-4">没有找到符合当前查询条件的校友信息</p>
+                    <button id="resetSearchBtn" class="px-4 py-2 border border-primary text-primary rounded-lg hover:bg-primary/5 transition-custom">
+                        重置查询条件
+                    </button>
+                </div>
+                
+                <!-- 结果列表 -->
+                <div id="resultsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4 hidden">
+                    <!-- 结果将通过JavaScript动态生成 -->
+                </div>
+            </div>
+        </main>
+        
+        <!-- 校友注册模态框 -->
+        <div id="registerModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col mx-4 transform transition-all duration-300 scale-95 opacity-0" id="registerModalContent">
+                <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                    <h3 class="text-lg font-bold">校友注册</h3>
+                    <button id="closeRegisterModalBtn" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="p-5 overflow-y-auto flex-grow">
+                    <form id="registerForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">姓名 *</label>
+                                <input type="text" id="registerName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">学号/工号 *</label>
+                                <input type="text" id="registerStudentId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom" required>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">学校</label>
+                                <input type="text" id="registerSchool" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">专业(多个专业用逗号分隔)</label>
+                                <input type="text" id="registerMajor" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">毕业年份</label>
+                                <input type="number" id="registerGradYear" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">班级</label>
+                                <input type="text" id="registerClass" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">电子邮箱</label>
+                                <input type="email" id="registerEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">联系电话</label>
+                                <input type="tel" id="registerPhone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">所在地</label>
+                                <input type="text" id="registerLocation" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">行业</label>
+                                <input type="text" id="registerIndustry" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">工作单位</label>
+                                <input type="text" id="registerCompany" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">职位</label>
+                                <input type="text" id="registerPosition" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/50 focus:border-primary transition-custom">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="p-5 border-t border-gray-100 flex justify-end gap-3">
+                    <button id="cancelRegisterBtn" class="px-5 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-custom">
+                        取消
+                    </button>
+                    <button id="submitRegisterBtn" class="px-5 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">
+                        提交注册
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 校友详情模态框 -->
+        <div id="detailModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center hidden">
+            <div class="bg-white rounded-xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col mx-4 transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+                <div class="p-5 border-b border-gray-100 flex justify-between items-center">
+                    <h3 class="text-lg font-bold">校友详情</h3>
+                    <button id="closeModalBtn" class="text-gray-400 hover:text-gray-600">
+                        <i class="fa fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="p-5 overflow-y-auto flex-grow">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <!-- 左侧头像区域 -->
+                        <div class="md:col-span-1">
+                            <div class="bg-light rounded-lg p-4 text-center">
+                                <div class="w-28 h-28 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
+                                    <i class="fa fa-user text-4xl text-primary"></i>
+                                </div>
+                                <h4 class="text-xl font-bold" id="modalName">-</h4>
+                                <p class="text-neutral text-sm" id="modalGradInfo">-</p>
+                                
+                                <div class="mt-4 pt-4 border-t border-gray-200">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-xs text-neutral">数据更新</span>
+                                        <span class="text-xs" id="modalUpdateTime">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 右侧详情区域 -->
+                        <div class="md:col-span-2 space-y-5">
+                            <div>
+                                <h5 class="text-sm font-medium text-neutral mb-2">基本信息</h5>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                    <div>
+                                        <p class="text-xs text-gray-500">学号/工号</p>
+                                        <p class="font-medium" id="modalStudentId">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">学校</p>
+                                        <p class="font-medium" id="modalSchool">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">专业</p>
+                                        <p class="font-medium" id="modalMajor">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">毕业年份</p>
+                                        <p class="font-medium" id="modalGradYear">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h5 class="text-sm font-medium text-neutral mb-2">工作信息</h5>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                    <div>
+                                        <p class="text-xs text-gray-500">工作单位</p>
+                                        <p class="font-medium" id="modalCompany">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">职位</p>
+                                        <p class="font-medium" id="modalPosition">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">行业</p>
+                                        <p class="font-medium" id="modalIndustry">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">所在地</p>
+                                        <p class="font-medium" id="modalLocation">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <h5 class="text-sm font-medium text-neutral mb-2">联系方式</h5>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+                                    <div>
+                                        <p class="text-xs text-gray-500">电子邮箱</p>
+                                        <p class="font-medium" id="modalEmail">-</p>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">联系电话</p>
+                                        <p class="font-medium" id="modalPhone">-</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-5 border-t border-gray-100 flex justify-end">
+                    <button id="closeDetailBtn" class="px-5 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition-custom">
+                        关闭
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 通知提示 -->
+        <div id="toast" class="fixed bottom-6 right-6 px-5 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center z-50 max-w-xs">
+            <i class="mr-2" id="toastIcon"></i>
+            <span id="toastMessage"></span>
+        </div>
+        
+        <!-- 页脚 -->
+        <footer class="mt-12 text-center text-sm text-neutral">
+            <p>© 2025 校友查询系统 |&nbsp;</p>
+        </footer>
+    </div>
+
+    <script>
+        // 全局变量
+        let alumniData = []; // 存储校友数据
+        
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 从本地存储加载数据
+            loadDataFromStorage();
+            
+            // 初始化事件监听
+            initEventListeners();
+
+            // 调试信息 - 检查是否成功加载数据
+            console.log('页面加载完成，当前校友数据量:', alumniData.length);
+        });
+        
+        // 从本地存储加载数据
+        function loadDataFromStorage() {
+            try {
+                const savedData = localStorage.getItem('alumniData');
+                if (savedData) {
+                    alumniData = JSON.parse(savedData);
+                }
+            } catch (error) {
+                console.error('加载本地数据失败:', error);
+                alumniData = [];
+            }
+            
+            // 更新结果计数
+            document.getElementById('resultCount').textContent = `共 ${alumniData.length} 条校友数据`;
+            
+            // 根据数据量显示不同状态
+            if (alumniData.length > 0) {
+                document.getElementById('initialState').classList.remove('hidden');
+                document.getElementById('noDataState').classList.add('hidden');
+            } else {
+                document.getElementById('initialState').classList.add('hidden');
+                document.getElementById('noDataState').classList.remove('hidden');
+            }
+        }
+        
+        // 初始化事件监听
+        function initEventListeners() {
+            // 查询表单提交
+            const searchForm = document.getElementById('searchForm');
+            searchForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                performSearch();
+            });
+            
+            // 重置查询按钮
+            document.getElementById('resetSearchBtn').addEventListener('click', function() {
+                searchForm.reset();
+                document.getElementById('noResultState').classList.add('hidden');
+                if (alumniData.length > 0) {
+                    document.getElementById('initialState').classList.remove('hidden');
+                } else {
+                    document.getElementById('noDataState').classList.remove('hidden');
+                }
+            });
+            
+            // 表单重置事件
+            searchForm.addEventListener('reset', function() {
+                document.getElementById('resultsContainer').classList.add('hidden');
+                document.getElementById('noResultState').classList.add('hidden');
+                if (alumniData.length > 0) {
+                    document.getElementById('initialState').classList.remove('hidden');
+                } else {
+                    document.getElementById('noDataState').classList.remove('hidden');
+                }
+                document.getElementById('resultCount').textContent = `共 ${alumniData.length} 条校友数据`;
+            });
+            
+            // 校友注册按钮
+            document.getElementById('registerBtn').addEventListener('click', showRegisterModal);
+            
+            // 校友注册模态框事件
+            document.getElementById('closeRegisterModalBtn').addEventListener('click', closeRegisterModal);
+            document.getElementById('cancelRegisterBtn').addEventListener('click', closeRegisterModal);
+            document.getElementById('submitRegisterBtn').addEventListener('click', submitRegistration);
+            
+            // 点击注册模态框外部关闭
+            document.getElementById('registerModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeRegisterModal();
+                }
+            });
+            
+            // 模态框关闭按钮
+            document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+            document.getElementById('closeDetailBtn').addEventListener('click', closeModal);
+            
+            // 点击模态框外部关闭
+            document.getElementById('detailModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+        }
+        
+        // 执行查询 - 修复查询逻辑
+        function performSearch() {
+            // 获取查询条件
+            const name = document.getElementById('name').value.trim().toLowerCase();
+            const major = document.getElementById('major').value.trim().toLowerCase();
+            const gradYear = document.getElementById('gradYear').value.trim();
+            const company = document.getElementById('company').value.trim().toLowerCase();
+            const location = document.getElementById('location').value.trim().toLowerCase();
+            const className = document.getElementById('class').value.trim().toLowerCase();
+            
+            // 显示查询条件（调试用）
+            console.log('查询条件:', {
+                name, major, gradYear, company, location
+            });
+            
+            // 显示加载状态
+            document.getElementById('initialState').classList.add('hidden');
+            document.getElementById('noDataState').classList.add('hidden');
+            document.getElementById('noResultState').classList.add('hidden');
+            document.getElementById('resultsContainer').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            
+            // 模拟查询延迟
+            setTimeout(() => {
+                // 过滤数据 - 修复查询逻辑
+                const filteredData = alumniData.filter(alumni => {
+                    // 姓名过滤 - 处理空值和增强匹配
+                    if (name && (!alumni.name || !alumni.name.toLowerCase().includes(name))) {
+                        return false;
+                    }
+                    
+                    // 专业过滤 - 处理空值和增强匹配，支持多个专业
+                    if (major) {
+                        // 检查校友是否有专业信息
+                        if (!alumni.major) {
+                            return false;
+                        }
+                        
+                        // 如果专业是数组（多个专业），检查是否包含搜索关键词
+                        if (Array.isArray(alumni.major)) {
+                            const majorMatch = alumni.major.some(m => m.toLowerCase().includes(major));
+                            if (!majorMatch) {
+                                return false;
+                            }
+                        } 
+                        // 如果专业是字符串（单个专业），检查是否包含搜索关键词
+                        else if (!alumni.major.toLowerCase().includes(major)) {
+                            return false;
+                        }
+                    }
+                    
+                    // 毕业年份过滤 - 处理不同类型的比较
+                    if (gradYear && alumni.graduationYear.toString() !== gradYear) {
+                        return false;
+                    }
+                    
+                    // 工作单位过滤 - 处理空值和增强匹配
+                    if (company && (!alumni.company || !alumni.company.toLowerCase().includes(company))) {
+                        return false;
+                    }
+
+                    // 所在地过滤
+                    if (location && (!alumni.location || !alumni.location.toLowerCase().includes(location))) {
+                        return false;
+                    }
+                    
+                    // 班级过滤
+                    if (className && (!alumni.class || alumni.class.toLowerCase() !== className)) {
+                        return false;
+                    }
+                    
+                    return true;
+                });
+                
+                // 显示查询结果数量（调试用）
+                console.log('查询结果数量:', filteredData.length);
+                
+                // 更新结果
+                updateSearchResults(filteredData);
+            }, 600);
+        }
+        
+        // 更新查询结果
+        function updateSearchResults(results) {
+            // 隐藏加载状态
+            document.getElementById('loadingState').classList.add('hidden');
+            
+            // 更新结果计数
+            document.getElementById('resultCount').textContent = `找到 ${results.length} 条匹配结果`;
+            
+            // 显示相应状态
+            if (results.length === 0) {
+                document.getElementById('noResultState').classList.remove('hidden');
+                return;
+            }
+            
+            // 显示结果容器
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.classList.remove('hidden');
+            resultsContainer.innerHTML = '';
+            
+            // 生成结果卡片
+            results.forEach(alumni => {
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-xl shadow-md p-5 card-hover';
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-3">
+                        <h3 class="text-lg font-bold">${alumni.name}</h3>
+                        ${alumni.graduationYear ? `<span class="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">${alumni.graduationYear}届</span>` : ''}
+                    </div>
+                    
+                    <div class="space-y-2 text-sm">
+                        <p class="flex">
+                            <i class="fa fa-graduation-cap text-primary mt-1 mr-3 w-4 text-center"></i>
+                            <span>${alumni.school || ''} ${Array.isArray(alumni.major) ? `· ${alumni.major.join(', ')}` : (alumni.major ? `· ${alumni.major}` : '')}</span>
+                        </p>
+                        ${alumni.company ? `
+                        <p class="flex">
+                            <i class="fa fa-building text-primary mt-1 mr-3 w-4 text-center"></i>
+                            <span>${alumni.company} ${alumni.position ? `· ${alumni.position}` : ''}</span>
+                        </p>
+                        ` : ''}
+                        ${alumni.location ? `
+                        <p class="flex">
+                            <i class="fa fa-map-marker text-primary mt-1 mr-3 w-4 text-center"></i>
+                            <span>${alumni.location}</span>
+                        </p>
+                        ` : ''}
+                    </div>
+                    
+                    <div class="mt-4 pt-4 border-t border-gray-100">
+                        <button class="text-primary hover:text-primary/80 text-sm font-medium view-details w-full text-left" data-id="${alumni.id}">
+                            查看详情 <i class="fa fa-angle-right ml-1"></i>
+                        </button>
+                    </div>
+                `;
+                
+                resultsContainer.appendChild(card);
+                
+                // 添加查看详情事件
+                card.querySelector('.view-details').addEventListener('click', function() {
+                    const alumniId = parseInt(this.getAttribute('data-id'));
+                    showAlumniDetails(alumniId);
+                });
+            });
+        }
+        
+        // 显示校友详情
+        function showAlumniDetails(id) {
+            // 查找校友数据
+            const alumni = alumniData.find(item => item.id === id);
+            if (!alumni) return;
+            
+            // 填充模态框数据
+            document.getElementById('modalName').textContent = alumni.name || '-';
+            document.getElementById('modalGradInfo').textContent = `${alumni.school || ''} ${alumni.graduationYear ? alumni.graduationYear + '届' : ''}`;
+            document.getElementById('modalUpdateTime').textContent = alumni.updateTime || '-';
+            
+            document.getElementById('modalStudentId').textContent = alumni.studentId || '-';
+            document.getElementById('modalSchool').textContent = alumni.school || '-';
+            // 处理专业显示，支持多个专业
+            document.getElementById('modalMajor').textContent = Array.isArray(alumni.major) ? alumni.major.join(', ') : (alumni.major || '-');
+            document.getElementById('modalGradYear').textContent = alumni.graduationYear || '-';
+            
+            document.getElementById('modalCompany').textContent = alumni.company || '-';
+            document.getElementById('modalPosition').textContent = alumni.position || '-';
+            document.getElementById('modalIndustry').textContent = alumni.industry || '-';
+            document.getElementById('modalLocation').textContent = alumni.location || '-';
+            
+            document.getElementById('modalEmail').textContent = alumni.email || '-';
+            document.getElementById('modalPhone').textContent = alumni.phone || '-';
+            
+            // 显示模态框
+            const modal = document.getElementById('detailModal');
+            const modalContent = document.getElementById('modalContent');
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        // 显示校友注册模态框
+        function showRegisterModal() {
+            const modal = document.getElementById('registerModal');
+            const modalContent = document.getElementById('registerModalContent');
+            
+            // 清空表单
+            document.getElementById('registerForm').reset();
+            
+            // 显示模态框
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+        
+        // 关闭校友注册模态框
+        function closeRegisterModal() {
+            const modal = document.getElementById('registerModal');
+            const modalContent = document.getElementById('registerModalContent');
+            
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+        
+        // 提交校友注册
+        function submitRegistration() {
+            // 获取表单数据
+            const formData = {
+                name: document.getElementById('registerName').value.trim(),
+                studentId: document.getElementById('registerStudentId').value.trim(),
+                school: document.getElementById('registerSchool').value.trim(),
+                major: document.getElementById('registerMajor').value.trim(),
+                graduationYear: document.getElementById('registerGradYear').value.trim(),
+                class: document.getElementById('registerClass').value.trim(),
+                email: document.getElementById('registerEmail').value.trim(),
+                phone: document.getElementById('registerPhone').value.trim(),
+                location: document.getElementById('registerLocation').value.trim(),
+                industry: document.getElementById('registerIndustry').value.trim(),
+                company: document.getElementById('registerCompany').value.trim(),
+                position: document.getElementById('registerPosition').value.trim()
+            };
+            
+            // 验证必填字段
+            if (!formData.name || !formData.studentId) {
+                showToast('请填写姓名和学号/工号', 'error');
+                return;
+            }
+            
+            // 检查学号/工号是否已存在
+            const existingAlumni = alumniData.find(alumni => alumni.studentId === formData.studentId);
+            if (existingAlumni) {
+                showToast('该学号/工号已存在', 'error');
+                return;
+            }
+            
+            // 处理专业字段，支持多个专业
+            if (formData.major) {
+                // 如果包含逗号，分割为数组，否则保持原值
+                formData.major = formData.major.includes(',') ? formData.major.split(',').map(m => m.trim()) : formData.major;
+            }
+            
+            // 添加额外信息
+            formData.id = Date.now();
+            formData.updateTime = new Date().toLocaleDateString();
+            
+            // 添加到校友数据中
+            alumniData.push(formData);
+            
+            // 保存到本地存储
+            saveDataToStorage();
+            
+            // 关闭模态框
+            closeRegisterModal();
+            
+            // 显示成功消息
+            showToast('校友注册成功', 'success');
+            
+            // 更新结果计数
+            document.getElementById('resultCount').textContent = `共 ${alumniData.length} 条校友数据`;
+            
+            // 更新数据统计（如果在数据导入页面）
+            updateDataStatistics();
+        }
+        
+        // 保存数据到本地存储
+        function saveDataToStorage() {
+            try {
+                localStorage.setItem('alumniData', JSON.stringify(alumniData));
+            } catch (error) {
+                console.error('保存数据到本地存储失败:', error);
+                showToast('数据保存失败，可能是存储空间不足', 'error');
+            }
+        }
+        
+        // 更新数据统计信息
+        function updateDataStatistics() {
+            // 这个函数在查询页面不需要实现，但在数据导入页面有实现
+            // 这里保留空函数以避免调用错误
+        }
+        
+        // 关闭模态框
+        function closeModal() {
+            const modal = document.getElementById('detailModal');
+            const modalContent = document.getElementById('modalContent');
+            
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+        
+        // 显示提示消息
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastIcon = document.getElementById('toastIcon');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            // 设置消息内容
+            toastMessage.textContent = message;
+            
+            // 设置消息类型样式
+            toast.className = 'fixed bottom-6 right-6 px-5 py-3 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center z-50 max-w-xs';
+            
+            if (type === 'success') {
+                toast.classList.add('bg-green-500', 'text-white');
+                toastIcon.className = 'fa fa-check-circle mr-2';
+            } else if (type === 'error') {
+                toast.classList.add('bg-red-500', 'text-white');
+                toastIcon.className = 'fa fa-exclamation-circle mr-2';
+            } else {
+                toast.classList.add('bg-primary', 'text-white');
+                toastIcon.className = 'fa fa-info-circle mr-2';
+            }
+            
+            // 显示消息
+            setTimeout(() => {
+                toast.classList.remove('translate-y-20', 'opacity-0');
+            }, 10);
+            
+            // 3秒后隐藏消息
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+        
+        // 格式化文件大小
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+    </script>
+
+
+    </body></html>
